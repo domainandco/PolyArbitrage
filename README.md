@@ -94,8 +94,11 @@ Without these variables the terminal still runs, but read-only.
 3. Set the environment variables (see `.env.example`). Required:
    `DASHBOARD_PASSWORD`, `SESSION_SECRET` (`openssl rand -hex 32`) and
    `POSTGRES_PASSWORD`. For trading, also set the `POLYMARKET_*` variables.
-4. Give the **web** service your domain on port 3000. No other service needs to
-   be public.
+4. In the **web** service's settings, set **Domains** to your domain with the
+   container port appended, for example `https://poly.example.com:3000`. The
+   `:3000` tells Coolify's proxy which port to forward to; visitors still use
+   plain `https://poly.example.com`. Leave the other services without a domain.
+   If you use Cloudflare's proxy, set its SSL mode to Full.
 5. Deploy. The first discovery sweep takes about a minute. The initial
    price-history backfill for roughly 17k markets takes about an hour, and the
    finder fills in correlations on its next runs.

@@ -1,6 +1,7 @@
 # PolyArbitrage: Postgres, the API, four bots and the web terminal.
-# In Coolify, deploy this as a Docker Compose resource and give the `web`
-# service your domain (port 3000). Only `web` needs to be public.
+# In Coolify, deploy this as a Docker Compose resource and set the `web`
+# service's domain to https://your.domain:3000 (the :3000 is the container
+# port, not a public one). Only `web` needs a domain.
 
 x-backend: &backend
   build: ./backend
@@ -71,7 +72,9 @@ services:
       - api
     environment:
       API_URL: http://api:8000
-    ports:
+    # Coolify's proxy reaches this over the internal network; nothing is
+    # published on the host.
+    expose:
       - "3000"
 
 volumes:
