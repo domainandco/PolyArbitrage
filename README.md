@@ -88,20 +88,9 @@ Without these variables the terminal still runs, but read-only.
 
 ## Deploying on Coolify
 
-1. Push this repository to your Git provider.
-2. In Coolify: **New resource → Docker Compose**, pick the repository and
-   `docker-compose.yml`.
-3. Set the environment variables (see `.env.example`). Required:
-   `DASHBOARD_PASSWORD`, `SESSION_SECRET` (`openssl rand -hex 32`) and
-   `POSTGRES_PASSWORD`. For trading, also set the `POLYMARKET_*` variables.
-4. In the **web** service's settings, set **Domains** to your domain with the
-   container port appended, for example `https://poly.example.com:3000`. The
-   `:3000` tells Coolify's proxy which port to forward to; visitors still use
-   plain `https://poly.example.com`. Leave the other services without a domain.
-   If you use Cloudflare's proxy, set its SSL mode to Full.
-5. Deploy. The first discovery sweep takes about a minute. The initial
-   price-history backfill for roughly 17k markets takes about an hour, and the
-   finder fills in correlations on its next runs.
+Follow [DEPLOY.md](DEPLOY.md). It walks through the AWS instance, Cloudflare
+DNS and the Coolify resource, with a check after each step and fixes for the
+common errors.
 
 The tables are created on startup. Bots and the API take a Postgres advisory
 lock while doing it, so all services can start at once.
