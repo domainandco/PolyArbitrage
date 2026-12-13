@@ -1,0 +1,11 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy[asyncio]>=2.0.36
+asyncpg>=0.30
+pydantic>=2.8
+pydantic-settings>=2.4
+httpx[http2]>=0.27
+numpy>=2.0
+scikit-learn>=1.5
+itsdangerous>=2.2
+polymarket-client>=0.23

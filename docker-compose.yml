@@ -1,0 +1,78 @@
+# PolyArbitrage: Postgres, the API, four bots and the web terminal.
+# In Coolify, deploy this as a Docker Compose resource and give the `web`
+# service your domain (port 3000). Only `web` needs to be public.
+
+x-backend: &backend
+  build: ./backend
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+  environment: &backend-env
+    DATABASE_URL: postgresql+asyncpg://polyarb:${POSTGRES_PASSWORD:-polyarb}@db:5432/polyarb
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    EXCLUDED_TAGS: ${EXCLUDED_TAGS:-}
+    MIN_MARKET_LIFETIME_HOURS: ${MIN_MARKET_LIFETIME_HOURS:-24}
+    CORRELATION_THRESHOLD: ${CORRELATION_THRESHOLD:-0.6}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: polyarb
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-polyarb}
+      POSTGRES_DB: polyarb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U polyarb -d polyarb"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?Set DASHBOARD_PASSWORD}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      POLYMARKET_PRIVATE_KEY: ${POLYMARKET_PRIVATE_KEY:-}
+      POLYMARKET_WALLET_ADDRESS: ${POLYMARKET_WALLET_ADDRESS:-}
+      POLYMARKET_RELAYER_API_KEY: ${POLYMARKET_RELAYER_API_KEY:-}
+      POLYMARKET_RELAYER_API_KEY_ADDRESS: ${POLYMARKET_RELAYER_API_KEY_ADDRESS:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  discovery:
+    <<: *backend
+    command: ["python", "-m", "polyarb.bots", "discovery"]
+
+  updater:
+    <<: *backend
+    command: ["python", "-m", "polyarb.bots", "updater"]
+
+  archiver:
+    <<: *backend
+    command: ["python", "-m", "polyarb.bots", "archiver"]
+
+  finder:
+    <<: *backend
+    command: ["python", "-m", "polyarb.bots", "finder"]
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "3000"
+
+volumes:
+  pgdata:
