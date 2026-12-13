@@ -7,7 +7,7 @@ from .. import trading
 from ..config import get_settings
 from ..db import init_db
 from ..polymarket.http import get_http
-from . import auth, markets
+from . import auth, markets, opportunities
 from . import trading as trading_routes
 
 
@@ -25,6 +25,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="PolyArbitrage", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(auth.router)
 app.include_router(markets.router)
+app.include_router(opportunities.router)
 app.include_router(trading_routes.router)
 
 

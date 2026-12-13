@@ -10,12 +10,13 @@ import type { Category, Stats } from "@/lib/types";
 
 const KEYS = [
   { key: "F1", label: "Markets", href: "/" },
-  { key: "F2", label: "Portfolio", href: "/portfolio" },
-  { key: "F3", label: "System", href: "/system" },
+  { key: "F2", label: "Arbitrage", href: "/arbitrage" },
+  { key: "F3", label: "Portfolio", href: "/portfolio" },
+  { key: "F4", label: "System", href: "/system" },
 ];
 
 // A bot is healthy when its last successful run is recent relative to its cadence.
-const STALE_AFTER: Record<string, number> = { discovery: 1200, updater: 120, archiver: 900, finder: 5400 };
+const STALE_AFTER: Record<string, number> = { discovery: 1200, updater: 120, archiver: 900, finder: 5400, scanner: 300 };
 
 function useClock() {
   const [now, setNow] = useState<Date | null>(null);
@@ -74,6 +75,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   }
 
   const active = stats?.markets?.active ?? 0;
+  const liveArbs = Number(stats?.bots.find((b) => b.name === "scanner")?.stats?.live ?? 0);
   const backfillPct = active ? Math.round(((stats?.history_backfilled ?? 0) / active) * 100) : 0;
 
   return (
@@ -93,6 +95,11 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               <Link key={k.key} href={k.href} className={`flex items-center gap-1.5 ${on ? "font-semibold" : "text-ink-2 hover:text-ink"}`}>
                 <span className="key">{k.key}</span>
                 <span className={on ? "underline decoration-2 underline-offset-4" : ""}>{k.label}</span>
+                {k.href === "/arbitrage" && liveArbs > 0 && (
+                  <span className="num rounded-sm bg-up px-1 text-[11px] font-semibold text-panel" aria-label={`${liveArbs} live`}>
+                    {liveArbs}
+                  </span>
+                )}
               </Link>
             );
           })}

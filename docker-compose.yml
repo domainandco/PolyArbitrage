@@ -1,4 +1,4 @@
-# PolyArbitrage: Postgres, the API, four bots and the web terminal.
+# PolyArbitrage: Postgres, the API, five bots and the web terminal.
 # In Coolify, deploy this as a Docker Compose resource and set the `web`
 # service's domain to https://your.domain:3000 (the :3000 is the container
 # port, not a public one). Only `web` needs a domain.
@@ -15,6 +15,7 @@ x-backend: &backend
     EXCLUDED_TAGS: ${EXCLUDED_TAGS:-}
     MIN_MARKET_LIFETIME_HOURS: ${MIN_MARKET_LIFETIME_HOURS:-24}
     CORRELATION_THRESHOLD: ${CORRELATION_THRESHOLD:-0.6}
+    ARB_MIN_PROFIT_USD: ${ARB_MIN_PROFIT_USD:-0.5}
 
 services:
   db:
@@ -64,6 +65,10 @@ services:
   finder:
     <<: *backend
     command: ["python", "-m", "polyarb.bots", "finder"]
+
+  scanner:
+    <<: *backend
+    command: ["python", "-m", "polyarb.bots", "scanner"]
 
   web:
     build: ./frontend

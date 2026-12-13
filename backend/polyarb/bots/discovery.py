@@ -21,7 +21,8 @@ log = logging.getLogger(__name__)
 _REFRESH = (
     "question", "description", "image", "outcomes", "asset_ids", "outcome_prices", "best_bid", "best_ask",
     "last_trade_price", "price_change_24h", "volume", "volume_24h", "liquidity", "neg_risk", "tick_size",
-    "min_order_size", "version", "end_date", "category", "event_id",
+    "min_order_size", "version", "end_date", "category", "event_id", "neg_risk_other", "group_item_title",
+    "fee_rate", "fee_exponent",
 )
 
 
@@ -56,6 +57,8 @@ async def ingest_events(events: list[dict]) -> tuple[int, int]:
                 "category": category,
                 "tags": slugs,
                 "neg_risk": bool(e.get("negRisk") or e.get("enableNegRisk")),
+                "neg_risk_augmented": bool(e.get("negRiskAugmented")),
+                "open_market_count": sum(1 for x in e.get("markets") or [] if x.get("active") and not x.get("closed")),
             }
         )
         for raw in e.get("markets") or []:
@@ -78,7 +81,10 @@ async def ingest_events(events: list[dict]) -> tuple[int, int]:
         await session.execute(
             stmt.on_conflict_do_update(
                 index_elements=["id"],
-                set_={k: stmt.excluded[k] for k in ("slug", "title", "category", "tags", "neg_risk")},
+                set_={
+                    k: stmt.excluded[k]
+                    for k in ("slug", "title", "category", "tags", "neg_risk", "neg_risk_augmented", "open_market_count")
+                },
             )
         )
         ids = [r["id"] for r in market_rows]

@@ -1,4 +1,4 @@
-"""Run a bot: python -m polyarb.bots {discovery|updater|archiver|finder}"""
+"""Run a bot: python -m polyarb.bots {discovery|updater|archiver|finder|scanner}"""
 
 import asyncio
 import logging
@@ -8,9 +8,10 @@ from ..config import get_settings
 from .archiver import ArchiverBot
 from .discovery import DiscoveryBot
 from .finder import FinderBot
+from .scanner import ScannerBot
 from .updater import UpdaterBot
 
-BOTS = {"discovery": DiscoveryBot, "updater": UpdaterBot, "archiver": ArchiverBot, "finder": FinderBot}
+BOTS = {"discovery": DiscoveryBot, "updater": UpdaterBot, "archiver": ArchiverBot, "finder": FinderBot, "scanner": ScannerBot}
 
 
 def main() -> None:

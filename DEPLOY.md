@@ -85,7 +85,7 @@ docker ps --format 'table {{.Names}}\t{{.Status}}'
 ```
 
 You should see `coolify-proxy`, plus `web-…`, `api-…` (healthy), `db-…`
-(healthy), `discovery-…`, `updater-…`, `archiver-…` and `finder-…`, all `Up`.
+(healthy), `discovery-…`, `updater-…`, `archiver-…`, `finder-…` and `scanner-…`, all `Up`.
 If a container keeps restarting, read its logs with `docker logs <name>`.
 
 ## 4. Check the proxy on the instance

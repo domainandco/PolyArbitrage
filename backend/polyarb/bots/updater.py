@@ -19,7 +19,8 @@ log = logging.getLogger(__name__)
 
 _FIELDS = (
     "outcome_prices", "best_bid", "best_ask", "last_trade_price", "price_change_24h", "volume", "volume_24h",
-    "liquidity", "end_date", "tick_size", "min_order_size", "asset_ids", "outcomes",
+    "liquidity", "end_date", "tick_size", "min_order_size", "asset_ids", "outcomes", "fee_rate", "fee_exponent",
+    "group_item_title",
 )
 
 

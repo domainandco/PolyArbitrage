@@ -62,6 +62,17 @@ class Settings(BaseSettings):
     finder_min_points: int = 12
     correlation_threshold: float = 0.6
 
+    # --- arbitrage scanner ----------------------------------------------
+    scanner_interval_s: int = 60
+    # Candidates within this many dollars of breaking even (on top-of-book
+    # prices from the updater) get their live order books checked.
+    arb_screen_slack: float = 0.02
+    # Opportunities below this total profit (after fees) are not listed.
+    arb_min_profit_usd: float = 0.5
+    # Taker fee rate assumed when Gamma doesn't say (the "Other / General" rate).
+    arb_default_fee_rate: float = 0.05
+    arb_keep_gone_days: int = 7
+
     # --- trading (Polymarket unified SDK) --------------------------------
     polymarket_private_key: str = Field(default="", repr=False)
     polymarket_wallet_address: str = ""

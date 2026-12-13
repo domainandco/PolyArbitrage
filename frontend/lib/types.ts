@@ -123,3 +123,50 @@ export type ArbGroup = {
   value: number;
   pnl: number;
 };
+
+export type OpportunityLeg = {
+  market_id: string;
+  question: string;
+  label: string;
+  outcome: "Yes" | "No";
+  asset_id: string;
+  best_ask: number;
+  avg_price: number | null;
+  max_price: number | null;
+  shares: number;
+  spend: number;
+  fees: number;
+  fee_rate: number | null;
+};
+
+export type Opportunity = {
+  id: number;
+  kind: "ladder" | "all_no" | "all_yes";
+  event_id: string | null;
+  title: string;
+  category: string | null;
+  basis: string;
+  legs: OpportunityLeg[];
+  payout: number;
+  best_cost: number;
+  edge: number;
+  size: number;
+  cost: number;
+  fees: number;
+  profit: number;
+  peak_profit: number;
+  roi: number | null;
+  annualized: number | null;
+  min_order_ok: boolean;
+  end_date: string | null;
+  status: "live" | "gone";
+  first_seen_at: string;
+  last_seen_at: string;
+};
+
+export type Opportunities = {
+  items: Opportunity[];
+  counts: { live: number; gone: number };
+  scanned_at: string | null;
+  scanner: Record<string, unknown> | null;
+};

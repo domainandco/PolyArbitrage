@@ -30,6 +30,10 @@ class Event(Base):
     category: Mapped[str] = mapped_column(String(64), index=True)
     tags: Mapped[list] = mapped_column(JSON, default=list)
     neg_risk: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Augmented neg-risk events can gain outcomes later, so "buy every Yes" is unsafe there.
+    neg_risk_augmented: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Markets in the Gamma event that are still open, whether or not we track them.
+    open_market_count: Mapped[int | None] = mapped_column(Integer)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
@@ -56,6 +60,11 @@ class Market(Base):
     volume_24h: Mapped[float] = mapped_column(Float, default=0)
     liquidity: Mapped[float] = mapped_column(Float, default=0)
     neg_risk: Mapped[bool] = mapped_column(Boolean, default=False)
+    neg_risk_other: Mapped[bool] = mapped_column(Boolean, default=False)
+    group_item_title: Mapped[str | None] = mapped_column(String(256))
+    # Taker fee per share = fee_rate * (p * (1 - p)) ** fee_exponent.
+    fee_rate: Mapped[float | None] = mapped_column(Float)
+    fee_exponent: Mapped[float | None] = mapped_column(Float)
     tick_size: Mapped[float | None] = mapped_column(Float)
     min_order_size: Mapped[float | None] = mapped_column(Float)
     version: Mapped[str | None] = mapped_column(String(8))
@@ -145,6 +154,34 @@ class TerminalOrder(Base):
     filled_cost: Mapped[float] = mapped_column(Float, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ArbOpportunity(Base):
+    """A set of legs whose worst-case payout exceeds their cost, found by the scanner."""
+
+    __tablename__ = "arb_opportunities"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    key: Mapped[str] = mapped_column(String(200), unique=True)  # kind + market ids, stable across scans
+    kind: Mapped[str] = mapped_column(String(24), index=True)  # ladder / all_no / all_yes
+    event_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    title: Mapped[str] = mapped_column(Text)
+    category: Mapped[str | None] = mapped_column(String(64))
+    basis: Mapped[str] = mapped_column(Text)  # why the worst case pays `payout`
+    legs: Mapped[list] = mapped_column(JSON, default=list)
+    payout: Mapped[float] = mapped_column(Float)  # worst-case payout per set, in $
+    best_cost: Mapped[float] = mapped_column(Float)  # cost of one set at the best asks, fees included
+    edge: Mapped[float] = mapped_column(Float)  # payout - best_cost
+    size: Mapped[float] = mapped_column(Float)  # sets fillable while each extra set still profits
+    cost: Mapped[float] = mapped_column(Float)  # total cost of `size` sets, fees included
+    fees: Mapped[float] = mapped_column(Float)
+    profit: Mapped[float] = mapped_column(Float)  # size * payout - cost
+    min_order_ok: Mapped[bool] = mapped_column(Boolean, default=True)
+    end_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(8), default="live", index=True)  # live / gone
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    peak_profit: Mapped[float] = mapped_column(Float, default=0)
 
 
 class BotState(Base):

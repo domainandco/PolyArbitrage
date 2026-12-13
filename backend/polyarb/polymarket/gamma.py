@@ -37,6 +37,16 @@ def _f(v: Any) -> float | None:
         return None
 
 
+def fee_params(m: dict) -> tuple[float | None, float | None]:
+    """(rate, exponent) of the taker fee; (0, 1) when fees are off, None when unknown."""
+    sched = m.get("feeSchedule")
+    if isinstance(sched, dict) and sched.get("rate") is not None:
+        return _f(sched.get("rate")), _f(sched.get("exponent")) or 1.0
+    if m.get("feesEnabled") is False:
+        return 0.0, 1.0
+    return None, None
+
+
 def parse_market(m: dict) -> dict:
     """Normalise a Gamma market into the columns of models.Market."""
     version = m.get("version")
@@ -45,6 +55,7 @@ def parse_market(m: dict) -> dict:
     # Protocol V2 markets trade by position id, CTF markets by CLOB token id.
     asset_ids = [str(x) for x in (position_ids if version == "v2" and position_ids else token_ids)]
     prices = [_f(p) for p in _loads(m.get("outcomePrices"))]
+    fee_rate, fee_exponent = fee_params(m)
     return {
         "id": str(m["id"]),
         "condition_id": m.get("conditionId"),
@@ -63,6 +74,10 @@ def parse_market(m: dict) -> dict:
         "volume_24h": _f(m.get("volume24hr")) or 0.0,
         "liquidity": _f(m.get("liquidityNum") or m.get("liquidity")) or 0.0,
         "neg_risk": bool(m.get("negRisk")),
+        "neg_risk_other": bool(m.get("negRiskOther")),
+        "group_item_title": (m.get("groupItemTitle") or None),
+        "fee_rate": fee_rate,
+        "fee_exponent": fee_exponent,
         "tick_size": _f(m.get("orderPriceMinTickSize")),
         "min_order_size": _f(m.get("orderMinSize")),
         "version": version,

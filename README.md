@@ -1,7 +1,8 @@
 # PolyArbitrage
 
-A password-protected terminal for finding related Polymarket markets and trading
-them as arbitrage pairs. Sports and esports markets are excluded.
+A password-protected terminal for finding related Polymarket markets, spotting
+logical arbitrage between them, and trading them as pairs. Sports and esports
+markets are excluded.
 
 ```
             ┌──────────── Polymarket ─────────────┐
@@ -11,8 +12,8 @@ them as arbitrage pairs. Sports and esports markets are excluded.
    archiver  ──┘  (prices)    │           │
                               │           │
    ┌──────────┐   ┌────────┐  │   ┌───────┴──────┐   ┌─────────────┐
-   │ Postgres │◄──┤ bots   │◄─┘   │ API (FastAPI)│◄──┤ web (Next.js)│◄── you
-   └──────────┘   │ finder │      │ + trading SDK│   └─────────────┘
+   │ Postgres │◄──┤ finder │◄─┘   │ API (FastAPI)│◄──┤ web (Next.js)│◄── you
+   └──────────┘   │ scanner│      │ + trading SDK│   └─────────────┘
         ▲         └────────┘      └──────┬───────┘
         └────────────────────────────────┘
 ```
@@ -27,6 +28,31 @@ them as arbitrage pairs. Sports and esports markets are excluded.
 | `updater` | Rotates through active markets, least recently updated first, 100 markets per Gamma request. A market is refreshed at most every 3 minutes; when nothing is due the bot idles. Each refresh records the Yes price for the current hour. |
 | `archiver` | Every 5 minutes, archives markets past their end date (or closed early), records the resolved outcome, and drops their correlations. |
 | `finder` | Every 30 minutes, per category: pairs markets whose questions are similar (TF-IDF, top 25 neighbours), keeps pairs whose start dates are within 30 days, aligns both price series from the later start date, and stores the Pearson correlation of prices and of price changes. |
+| `scanner` | Every minute: looks for sets of markets that pay more in the worst case than they cost (see below), checks the candidates against live order books, and sizes each one after taker fees. |
+
+### How arbitrage is detected
+
+Correlation finds related markets but never proves a profit. The scanner only
+uses logical links that hold whatever happens, with no AI involved:
+
+| Kind | Rule | Buy | Worst-case payout |
+| - | - | - | - |
+| Ladder | Same question apart from the threshold and the same end date, e.g. "above $2.80" and "above $3.00". The broader rung always wins when the narrower one does. | Yes on the broader rung, No on the narrower one | $1 |
+| All No | Markets in one neg-risk event: at most one resolves Yes. | No on k of them | $(k − 1) |
+| All Yes | A neg-risk event whose outcome list can't grow and is fully tracked: exactly one resolves Yes. | Yes on every outcome | $1 |
+
+"Hit" and "reach" questions only count as ladders when they say which way the
+price moves, e.g. "hit (HIGH) $76", because "Will gas hit $3.20 (Low)?" means a
+fall.
+
+Each minute the scanner screens every market with the top-of-book prices the
+updater keeps, allowing 2¢ of slack for staleness. It then fetches live books for
+the candidates and buys sets level by level for as long as each extra set still
+profits after the taker fee (`rate × p × (1 − p)` per share, with the rate read
+from each market). Opportunities above `ARB_MIN_PROFIT_USD` appear on the
+Arbitrage page (F2), sorted by profit, with each leg's limit price and the
+annualized return until the last leg ends. Opportunities that disappear stay
+under "Recently gone" for 7 days.
 
 ### How correlation is measured
 
@@ -79,7 +105,7 @@ spend pUSD to buy, or sell a number of shares, each with an optional price
 limit). Every order goes through a review step before it is sent.
 
 Orders placed while two markets are open side by side are saved as an
-**arbitrage pair**. The Portfolio page (F2) shows each pair's legs, cost, current
+**arbitrage pair**. The Portfolio page (F3) shows each pair's legs, cost, current
 value and P&L. Fills of market orders come from the order response, and resting
 limit orders are re-checked when the page loads. Balance, positions and
 transaction history come from Polymarket for the configured wallet.
@@ -104,7 +130,7 @@ cd backend
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp ../.env.example .env   # set DATABASE_URL, DASHBOARD_PASSWORD, SESSION_SECRET, COOKIE_SECURE=false
 .venv/bin/uvicorn polyarb.api.main:app --port 8000
-.venv/bin/python -m polyarb.bots discovery   # likewise: updater, archiver, finder
+.venv/bin/python -m polyarb.bots discovery   # likewise: updater, archiver, finder, scanner
 ```
 
 ```bash
@@ -117,7 +143,7 @@ npm run dev   # http://localhost:3000, proxies to API_URL (default http://localh
 
 | Key | Action |
 | - | - |
-| F1 / F2 / F3 | Markets / Portfolio / System |
+| F1 / F2 / F3 / F4 | Markets / Arbitrage / Portfolio / System |
 | `/` | Search markets |
 | ↑ ↓ (or j k), Enter | Move through the market list, open a market |
 | Click a book level | Fill the order ticket with that price |
@@ -128,5 +154,7 @@ All settings are environment variables. See `backend/polyarb/config.py` for the
 full list with defaults, including bot intervals (`DISCOVERY_INTERVAL_S`,
 `UPDATER_MIN_INTERVAL_S`, `ARCHIVER_INTERVAL_S`, `FINDER_INTERVAL_S`), finder
 parameters (`FINDER_NEIGHBORS`, `FINDER_MIN_SEMANTIC`,
-`FINDER_START_WINDOW_DAYS`, `FINDER_MIN_POINTS`) and request budgets
+`FINDER_START_WINDOW_DAYS`, `FINDER_MIN_POINTS`), scanner parameters
+(`SCANNER_INTERVAL_S`, `ARB_SCREEN_SLACK`, `ARB_MIN_PROFIT_USD`,
+`ARB_DEFAULT_FEE_RATE`) and request budgets
 (`GAMMA_RPS`, `DATA_API_RPS`, `CLOB_RPS`).
